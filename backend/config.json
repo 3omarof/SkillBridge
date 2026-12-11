@@ -1,0 +1,10 @@
+{
+  "port": 8080,
+  "database_path": "backend/data/skillbridge.db",
+  "database_pool_size": 1,
+  "cors_origin": "http://localhost:5173",
+  "matching_strategy": "mutual",
+  "upload_dir": "backend/uploads",
+  "max_upload_size_bytes": 2097152,
+  "seed_sample_data": true
+}

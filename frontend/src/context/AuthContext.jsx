@@ -10,7 +10,7 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [authNotice, setAuthNotice] = useState('')
-  const logout = useCallback(() => { setStoredSession(null); setCurrentUser(null) }, [])
+  const logout = useCallback(() => { setStoredSession(null); setCurrentUser(null); setAuthNotice('') }, [])
   const acceptSession = useCallback((result) => { setStoredSession(result.token); setToken(result.token); setCurrentUser(result.user); setAuthNotice('') }, [])
   const login = useCallback(async (email, password) => { const result = await authApi.login({ email, password }); acceptSession(result); return result.user }, [acceptSession])
   const register = useCallback(async (full_name, email, password) => { const result = await authApi.register({ full_name, email, password }); acceptSession(result); return result.user }, [acceptSession])

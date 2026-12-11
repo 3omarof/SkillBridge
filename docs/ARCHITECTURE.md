@@ -86,3 +86,5 @@ The exchange workflow opens `TransactionScope`, delegates the transition to the 
 - Paginated user, admin-user, skill, and notification endpoints return `{items,page,pageSize,total}`. Count queries retain the same filters as their corresponding page queries; repository-level tests verify public-user and skill totals.
 - No public-catalog backend change was needed: the existing `/api/skills` and `/api/skill-categories` routes were already public.
 - The frontend source tree follows `pages/`, `components/`, `api/`, `context/`, and `hooks/`. Endpoint mapping is recorded in `docs/FRONTEND.md`.
+- The modal traps keyboard focus, closes with Escape, and exposes dialog labels; authenticated layouts include a skip link, visible focus rings, and a mobile navigation menu with expanded state. Reduced-motion preferences disable the small CSS transitions and spinner animation.
+- Notification unread counts poll every 30 seconds and refresh on domain actions that emit notification events, plus explicit read actions.

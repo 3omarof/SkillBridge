@@ -1,0 +1,7 @@
+.vs/
+.vscode/
+build/
+backend/build/
+*.db
+backend/uploads/*
+.env

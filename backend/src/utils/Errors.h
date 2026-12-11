@@ -9,4 +9,5 @@ class UnauthorizedException:public AppException{public:explicit UnauthorizedExce
 class ForbiddenException:public AppException{public:explicit ForbiddenException(std::string m="Forbidden",std::string c="FORBIDDEN"):AppException(403,std::move(c),std::move(m)){}};
 class NotFoundException:public AppException{public:explicit NotFoundException(std::string m="Not found",std::string c="NOT_FOUND"):AppException(404,std::move(c),std::move(m)){}};
 class ConflictException:public AppException{public:explicit ConflictException(std::string m,std::string c="CONFLICT"):AppException(409,std::move(c),std::move(m)){}};
+class InvalidTransitionException:public ConflictException{public:explicit InvalidTransitionException(std::string m,std::string c="INVALID_TRANSITION"):ConflictException(std::move(m),std::move(c)){}};
 }

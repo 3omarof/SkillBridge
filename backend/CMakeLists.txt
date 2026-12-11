@@ -24,16 +24,42 @@ add_library(skillbridge_core STATIC
   src/repositories/UserRepository.cpp
   src/repositories/SeedRepository.cpp
   src/repositories/SkillRepository.cpp
+  src/repositories/NotificationRepository.cpp
+  src/repositories/ExchangeRequestRepository.cpp
+  src/repositories/SessionRepository.cpp
+  src/repositories/ReviewRepository.cpp
+  src/repositories/ReportRepository.cpp
   src/services/AuthService.cpp
   src/services/Seeder.cpp
   src/services/SkillService.cpp
   src/services/UserService.cpp
   src/services/AdminService.cpp
+  src/services/NotificationService.cpp
+  src/services/ExchangeRequestService.cpp
+  src/services/MatchingService.cpp
+  src/services/ReviewService.cpp
+  src/services/ReportService.cpp
+  src/services/SessionService.cpp
   src/utils/PasswordHasher.cpp
   src/utils/JwtService.cpp
   src/utils/ErrorMapper.cpp
   src/middleware/AuthFilter.cpp
-  src/middleware/AdminFilter.cpp)
+  src/middleware/AdminFilter.cpp
+  src/patterns/observer/NotificationManager.cpp
+  src/patterns/observer/UserNotificationObserver.cpp
+  src/patterns/factory/NotificationCreators.cpp
+  src/patterns/factory/NotificationCreatorRegistry.cpp
+  src/controllers/NotificationController.cpp
+  src/controllers/ExchangeRequestController.cpp
+  src/controllers/MatchingController.cpp
+  src/controllers/ReviewController.cpp
+  src/controllers/ReportController.cpp
+  src/controllers/SessionController.cpp
+  src/models/ExchangeRequest.cpp
+  src/patterns/state/ExchangeStates.cpp
+  src/patterns/state/ExchangeStateFactory.cpp
+  src/patterns/strategy/MatchingStrategies.cpp
+  src/patterns/strategy/StrategyRegistry.cpp)
 target_include_directories(skillbridge_core PUBLIC src)
 target_link_libraries(skillbridge_core PUBLIC SQLite::SQLite3 PkgConfig::SODIUM jwt-cpp::jwt-cpp Drogon::Drogon)
 target_compile_options(skillbridge_core PRIVATE -Wall -Wextra)
@@ -51,7 +77,7 @@ if(SKILLBRIDGE_BUILD_TESTS)
   set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(googletest)
   include(GoogleTest)
-  add_executable(skillbridge_tests tests/test_main.cpp)
+  add_executable(skillbridge_tests tests/test_main.cpp tests/notification_patterns_test.cpp tests/exchange_state_test.cpp tests/exchange_transaction_test.cpp tests/session_status_test.cpp tests/session_service_test.cpp tests/review_service_test.cpp tests/matching_strategy_test.cpp)
   target_link_libraries(skillbridge_tests PRIVATE skillbridge_core GTest::gtest_main)
   target_compile_options(skillbridge_tests PRIVATE -Wall -Wextra)
   gtest_discover_tests(skillbridge_tests)

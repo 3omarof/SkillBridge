@@ -5,6 +5,29 @@
 #include "services/SkillService.h"
 #include "services/UserService.h"
 #include "services/AdminService.h"
+#include "repositories/NotificationRepository.h"
+#include "services/NotificationService.h"
+#include "controllers/NotificationController.h"
+#include "controllers/ExchangeRequestController.h"
+#include "repositories/ExchangeRequestRepository.h"
+#include "repositories/SessionRepository.h"
+#include "services/ExchangeRequestService.h"
+#include "services/SessionService.h"
+#include "controllers/SessionController.h"
+#include "controllers/MatchingController.h"
+#include "controllers/ReviewController.h"
+#include "repositories/ReviewRepository.h"
+#include "services/ReviewService.h"
+#include "controllers/ReportController.h"
+#include "services/ReportService.h"
+#include "repositories/ReportRepository.h"
+#include <cmath>
+#include "patterns/strategy/MatchingStrategies.h"
+#include "patterns/observer/NotificationManager.h"
+#include "patterns/observer/UserNotificationObserver.h"
+#include "patterns/factory/NotificationCreators.h"
+#include "patterns/factory/NotificationCreatorRegistry.h"
+
 #include "utils/ErrorMapper.h"
 #include "middleware/AuthFilter.h"
 #include "middleware/AdminFilter.h"
@@ -34,6 +57,7 @@ std::int64_t parseId(const std::string&s,const std::string&name){try{std::size_t
 std::int64_t idField(const Json::Value&j,const char*k){if(!j.isMember(k))throw ValidationException(std::string(k)+" is required");if(j[k].isIntegral()){auto v=j[k].asInt64();if(v>0)return v;}if(j[k].isString())return parseId(j[k].asString(),k);throw ValidationException(std::string(k)+" must be a positive integer");}
 std::int64_t idParam(const HttpRequestPtr&r,const std::string&k){auto s=r->getParameter(k);return s.empty()?0:parseId(s,k);}
 Json::Value publicUserJson(const User&u){Json::Value j;j["id"]=Json::Int64(u.id);j["full_name"]=u.fullName;j["bio"]=u.bio;j["location"]=u.location;j["experience_level"]=u.experienceLevel;j["profile_picture_path"]=u.profilePicturePath;return j;}
+void addRating(Json::Value&j,const ReviewRepository&reviews,std::int64_t id){auto r=reviews.rating(id);if(r.second==0)j["averageRating"]=Json::nullValue;else j["averageRating"]=std::round(r.first*10.0)/10.0;j["reviewCount"]=Json::Int64(r.second);}
 Json::Value adminUserJson(const User&u){auto j=publicUserJson(u);j["email"]=u.email;j["role"]=u.role;j["status"]=u.status;return j;}int integerParam(const HttpRequestPtr&r,const std::string&k,int fallback){auto s=r->getParameter(k);if(s.empty())return fallback;try{std::size_t n=0;int v=std::stoi(s,&n);if(n!=s.size())throw std::invalid_argument("invalid");return v;}catch(...){throw ValidationException("Invalid integer query parameter: "+k);}}
 std::string avatarExtension(std::string_view b){if(b.size()>=3&&static_cast<unsigned char>(b[0])==0xff&&static_cast<unsigned char>(b[1])==0xd8&&static_cast<unsigned char>(b[2])==0xff)return ".jpg";if(b.size()>=8&&static_cast<unsigned char>(b[0])==0x89&&b.substr(1,7)=="PNG\r\n\x1a\n")return ".png";if(b.size()>=12&&b.substr(0,4)=="RIFF"&&b.substr(8,4)=="WEBP")return ".webp";return {};}
 void cors(const HttpRequestPtr&req,const HttpResponsePtr&resp,const std::string&origin){if(req->getHeader("origin")==origin){resp->addHeader("Access-Control-Allow-Origin",origin);resp->addHeader("Vary","Origin");resp->addHeader("Access-Control-Allow-Headers","Authorization, Content-Type");resp->addHeader("Access-Control-Allow-Methods","GET, POST, PUT, PATCH, DELETE, OPTIONS");}}
@@ -47,6 +71,41 @@ int main(){
   auto db=std::make_shared<DbSessionProvider>(dbPath);db->initialize("backend/db/schema.sql");
   Seeder(SeedRepository(db)).run(std::getenv("SKILLBRIDGE_ADMIN_EMAIL")?std::getenv("SKILLBRIDGE_ADMIN_EMAIL"):"",std::getenv("SKILLBRIDGE_ADMIN_PASSWORD")?std::getenv("SKILLBRIDGE_ADMIN_PASSWORD"):"",std::getenv("SKILLBRIDGE_SEED_PASSWORD")?std::getenv("SKILLBRIDGE_SEED_PASSWORD"):"",cfg.get("seed_sample_data",true).asBool(),"backend/db/seed.sql","backend/db/sample_users.json");
   auto users=std::make_shared<UserRepository>(db);auto auth=std::make_shared<AuthService>(*users,secret);auto authFilter=std::make_shared<AuthFilter>(auth);auto adminFilter=std::make_shared<AdminFilter>();auto skillService=std::make_shared<SkillService>(SkillRepository(db));auto userService=std::make_shared<UserService>(*users);const auto uploadDir=cfg.get("upload_dir","backend/uploads").asString();const auto maxUploadBytes=cfg.get("max_upload_size_bytes",2097152).asUInt64();auto adminService=std::make_shared<AdminService>(*users);
+  auto notificationRepository=std::make_shared<NotificationRepository>(db);
+  auto creatorRegistry=std::make_shared<NotificationCreatorRegistry>();
+  creatorRegistry->registerCreator(EventType::RequestCreated,std::make_shared<ExchangeRequestNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::RequestAccepted,std::make_shared<RequestAcceptedNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::RequestRejected,std::make_shared<RequestRejectedNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::RequestCancelled,std::make_shared<RequestCancelledNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::RequestCompleted,std::make_shared<RequestCompletedNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::SessionScheduled,std::make_shared<SessionScheduledNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::SessionUpdated,std::make_shared<SessionUpdatedNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::SessionCancelled,std::make_shared<SessionCancelledNotificationCreator>());
+  creatorRegistry->registerCreator(EventType::ReviewReceived,std::make_shared<ReviewReceivedNotificationCreator>());
+  creatorRegistry->validateComplete();
+  auto notificationManager=std::make_shared<NotificationManager>();
+  notificationManager->attach(std::make_shared<UserNotificationObserver>(notificationRepository,creatorRegistry));
+  auto notificationService=std::make_shared<NotificationService>(notificationRepository);
+  NotificationController(authFilter,notificationService).registerRoutes();
+  auto exchangeRequests=std::make_shared<ExchangeRequestRepository>(db);
+  auto reviewRepository=std::make_shared<ReviewRepository>(db);
+  auto reviewService=std::make_shared<ReviewService>(db,exchangeRequests,reviewRepository,notificationManager);
+  ReviewController(authFilter,reviewService).registerRoutes();
+  auto reportRepository=std::make_shared<ReportRepository>(db);
+  auto reportService=std::make_shared<ReportService>(reportRepository,users);
+  ReportController(authFilter,adminFilter,reportService).registerRoutes();
+  auto sessionRepository=std::make_shared<SessionRepository>(db);
+  auto exchangeService=std::make_shared<ExchangeRequestService>(db,users,exchangeRequests,sessionRepository,notificationManager);
+  ExchangeRequestController(authFilter,exchangeService,adminFilter).registerRoutes();
+  auto sessionService=std::make_shared<SessionService>(db,exchangeRequests,sessionRepository,notificationManager);
+  SessionController(authFilter,sessionService).registerRoutes();
+  auto strategyRegistry=std::make_shared<StrategyRegistry>();
+  strategyRegistry->registerStrategy("mutual",std::make_shared<MutualSkillMatchingStrategy>());
+  strategyRegistry->registerStrategy("weighted",std::make_shared<WeightedSkillMatchingStrategy>());
+  const auto defaultStrategy=cfg.get("matching_strategy","mutual").asString();
+  auto matchingService=std::make_shared<MatchingService>(users,std::make_shared<SkillRepository>(db),strategyRegistry->get(defaultStrategy));
+  MatchingController(authFilter,matchingService,strategyRegistry,defaultStrategy).registerRoutes();
+
   app().registerPreRoutingAdvice([origin](const HttpRequestPtr&req,AdviceCallback&&stop,AdviceChainCallback&&pass){
    if(req->method()!=Options||req->path().rfind("/api/",0)!=0){pass();return;}
    auto r=HttpResponse::newHttpResponse();r->setStatusCode(k204NoContent);cors(req,r,origin);stop(r);
@@ -84,12 +143,12 @@ int main(){
    }catch(const std::exception&e){if(!saved.empty()){std::error_code ec;std::filesystem::remove(std::filesystem::path(uploadDir)/saved,ec);}cb(mapped(e));}
   },{Post});
   app().registerHandler("/api/users",[userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{int p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);auto rows=userService->browse(req->getParameter("search"),idParam(req,"skillId"),idParam(req,"categoryId"),p,n);Json::Value out(Json::arrayValue);for(const auto&u:rows)out.append(publicUserJson(u));cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
-  app().registerHandler("/api/users/{1}",[userService](const HttpRequestPtr&,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto u=userService->get(parseId(id,"userId"));if(!u||u->role!="user"||u->status!="active")throw NotFoundException("User not found");cb(HttpResponse::newHttpJsonResponse(publicUserJson(*u)));}catch(const std::exception&e){cb(mapped(e));}},{Get});
-  app().registerHandler("/api/users/me",[authFilter,userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
-   try{auto u=authFilter->authenticate(req);cb(HttpResponse::newHttpJsonResponse(userJson(u)));}
+  app().registerHandler("/api/users/{1}",[userService,reviewRepository](const HttpRequestPtr&,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto u=userService->get(parseId(id,"userId"));if(!u||u->role!="user"||u->status!="active")throw NotFoundException("User not found");auto out=publicUserJson(*u);addRating(out,*reviewRepository,u->id);cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
+  app().registerHandler("/api/users/me",[authFilter,userService,reviewRepository](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
+   try{auto u=authFilter->authenticate(req);auto out=userJson(u);addRating(out,*reviewRepository,u.id);cb(HttpResponse::newHttpJsonResponse(out));}
    catch(const std::exception&e){cb(mapped(e));}
   },{Get});
-  app().registerHandler("/api/users/me",[authFilter,userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{auto u=authFilter->authenticate(req);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");auto updated=userService->update(u.id,field(*j,"full_name"),field(*j,"bio"),field(*j,"location"),field(*j,"experience_level"));cb(HttpResponse::newHttpJsonResponse(userJson(updated)));}catch(const std::exception&e){cb(mapped(e));}},{Put});
+  app().registerHandler("/api/users/me",[authFilter,userService,reviewRepository](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{auto u=authFilter->authenticate(req);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");auto updated=userService->update(u.id,field(*j,"full_name"),field(*j,"bio"),field(*j,"location"),field(*j,"experience_level"));auto out=userJson(updated);addRating(out,*reviewRepository,updated.id);cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Put});
   app().registerHandler("/api/admin/users",[authFilter,adminFilter,adminService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{auto actor=authFilter->authenticate(req);adminFilter->authorize(actor);int p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);Json::Value out(Json::arrayValue);for(const auto&u:adminService->users(p,n))out.append(adminUserJson(u));cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
   app().registerHandler("/api/admin/users/{1}/status",[authFilter,adminFilter,adminService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto actor=authFilter->authenticate(req);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");adminService->setUserStatus(actor,parseId(id,"userId"),field(*j,"status"));Json::Value out;out["status"]="updated";cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Patch});
   app().registerHandler("/api/skills",[skillService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){

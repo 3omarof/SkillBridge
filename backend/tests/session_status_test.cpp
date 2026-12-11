@@ -1,0 +1,4 @@
+#include "../src/models/SessionStatus.h"
+#include <gtest/gtest.h>
+using namespace skillbridge;
+TEST(SessionStatus,TransitionTableAcceptsOnlySpecifiedEdges){EXPECT_TRUE(SessionStatus::allows(SessionStatus::Scheduled,SessionStatus::InProgress));EXPECT_TRUE(SessionStatus::allows(SessionStatus::Scheduled,SessionStatus::Cancelled));EXPECT_TRUE(SessionStatus::allows(SessionStatus::InProgress,SessionStatus::Completed));EXPECT_TRUE(SessionStatus::allows(SessionStatus::InProgress,SessionStatus::Cancelled));for(const auto&s:{SessionStatus::Completed,SessionStatus::Cancelled})for(const auto&t:{SessionStatus::Scheduled,SessionStatus::InProgress,SessionStatus::Completed,SessionStatus::Cancelled})EXPECT_FALSE(SessionStatus::allows(s,t));EXPECT_FALSE(SessionStatus::allows(SessionStatus::Scheduled,SessionStatus::Completed));EXPECT_FALSE(SessionStatus::allows(SessionStatus::InProgress,SessionStatus::Scheduled));}

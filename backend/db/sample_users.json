@@ -1,0 +1,208 @@
+{
+  "users": [
+    {
+      "full_name": "Ava Chen",
+      "email": "ava@example.test",
+      "bio": "Software developer eager to learn product design.",
+      "location": "Cairo",
+      "experience_level": "Intermediate",
+      "offered_skills": [
+        {
+          "skill": "C++",
+          "category": "Programming",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "UI/UX",
+          "category": "Design",
+          "desired_level": "Intermediate"
+        }
+      ]
+    },
+    {
+      "full_name": "Noah Hassan",
+      "email": "noah@example.test",
+      "bio": "Product designer interested in systems programming.",
+      "location": "Alexandria",
+      "experience_level": "Advanced",
+      "offered_skills": [
+        {
+          "skill": "UI/UX",
+          "category": "Design",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "C++",
+          "category": "Programming",
+          "desired_level": "Beginner"
+        }
+      ]
+    },
+    {
+      "full_name": "Mia Patel",
+      "email": "mia@example.test",
+      "bio": "Illustrator learning Spanish conversation.",
+      "location": "Giza",
+      "experience_level": "Intermediate",
+      "offered_skills": [
+        {
+          "skill": "Spanish",
+          "category": "Languages",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "Illustration",
+          "category": "Design",
+          "desired_level": "Beginner"
+        }
+      ]
+    },
+    {
+      "full_name": "Omar Farouk",
+      "email": "omar@example.test",
+      "bio": "Illustrator and language exchange partner.",
+      "location": "Cairo",
+      "experience_level": "Advanced",
+      "offered_skills": [
+        {
+          "skill": "Illustration",
+          "category": "Design",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "Spanish",
+          "category": "Languages",
+          "desired_level": "Intermediate"
+        }
+      ]
+    },
+    {
+      "full_name": "Sara Ali",
+      "email": "sara@example.test",
+      "bio": "Digital marketer who enjoys photography.",
+      "location": "Mansoura",
+      "experience_level": "Intermediate",
+      "offered_skills": [
+        {
+          "skill": "SEO",
+          "category": "Marketing",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "Portrait Photography",
+          "category": "Photography",
+          "desired_level": "Beginner"
+        }
+      ]
+    },
+    {
+      "full_name": "Yusuf Nabil",
+      "email": "yusuf@example.test",
+      "bio": "Portrait photographer building marketing skills.",
+      "location": "Cairo",
+      "experience_level": "Advanced",
+      "offered_skills": [
+        {
+          "skill": "Portrait Photography",
+          "category": "Photography",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "SEO",
+          "category": "Marketing",
+          "desired_level": "Intermediate"
+        }
+      ]
+    },
+    {
+      "full_name": "Priya Shah",
+      "email": "priya@example.test",
+      "bio": "Advanced Python mentor with no current learning goals.",
+      "location": "Alexandria",
+      "experience_level": "Advanced",
+      "offered_skills": [
+        {
+          "skill": "Python",
+          "category": "Programming",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": []
+    },
+    {
+      "full_name": "Mateo Ruiz",
+      "email": "mateo@example.test",
+      "bio": "Business coach learning English.",
+      "location": "Cairo",
+      "experience_level": "Intermediate",
+      "offered_skills": [
+        {
+          "skill": "Negotiation",
+          "category": "Business",
+          "proficiency": "Intermediate"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "English",
+          "category": "Languages",
+          "desired_level": "Beginner"
+        }
+      ]
+    },
+    {
+      "full_name": "Lina Mostafa",
+      "email": "lina@example.test",
+      "bio": "English speaker learning Python.",
+      "location": "Giza",
+      "experience_level": "Beginner",
+      "offered_skills": [
+        {
+          "skill": "English",
+          "category": "Languages",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "Python",
+          "category": "Programming",
+          "desired_level": "Beginner"
+        }
+      ]
+    },
+    {
+      "full_name": "Ethan Kim",
+      "email": "ethan@example.test",
+      "bio": "Pianist who wants to improve his cooking.",
+      "location": "Alexandria",
+      "experience_level": "Intermediate",
+      "offered_skills": [
+        {
+          "skill": "Piano",
+          "category": "Music",
+          "proficiency": "Advanced"
+        }
+      ],
+      "wanted_skills": [
+        {
+          "skill": "Cooking",
+          "category": "Other",
+          "desired_level": "Beginner"
+        }
+      ]
+    }
+  ]
+}

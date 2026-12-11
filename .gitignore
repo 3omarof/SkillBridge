@@ -5,3 +5,7 @@ backend/build/
 *.db
 backend/uploads/*
 .env
+frontend/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/

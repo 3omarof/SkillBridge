@@ -75,3 +75,10 @@ The exchange workflow opens `TransactionScope`, delegates the transition to the 
 - The architecture diagram remains incomplete from the absent Phase 1 artifact; this phase adds the requested pattern map but does not recreate the original UML and ER diagrams.
 - CMake disables jwt-cpp examples to avoid a duplicate JsonCpp target and provides an imported SQLite target fallback for distro packages that only export legacy variables.
 - Integration coverage exercises notification persistence rollback and session creation authorization; the live walkthrough covers the core matching, exchange, session, notification, and review flows. Admin reports/dashboard and cancellation cascade still need live walkthrough coverage.
+
+## Phase 4 Frontend Decisions
+
+- The browser stores the bearer token in `localStorage` to meet the refresh/session persistence requirement. This is convenient but JavaScript executing through an XSS flaw could read the token; use a same-site HttpOnly cookie in a future security hardening pass.
+- The frontend uses one Axios instance and one module per API resource. The shared response interceptor clears local session state on HTTP 401 and on `ACCOUNT_SUSPENDED` 403 responses.
+- The installed public catalog endpoints (`GET /api/skills`, `GET /api/skill-categories`) are already unauthenticated. Existing paginated endpoints currently return arrays without total counts; Phase 4 must add consistent totals before the UI can calculate accurate page counts.
+- `frontend/` uses Vite 8, React 19, Tailwind 4's official Vite plugin, React Router 7, and Axios. Exact versions and the npm lockfile are committed.

@@ -50,8 +50,8 @@ The Phase 2 code currently keeps route registration in the composition root; fut
 ## Open Questions & Risks
 
 - The architecture artifact was missing in the workspace. This baseline is less detailed than the requested Phase 1 architecture and does not reproduce its UML and ER diagrams.
-- Drogon API signatures and CMake targets must be confirmed by building against v1.9.11 on Ubuntu 22.04. This Windows host has no CMake, WSL, Drogon, or libsodium development headers.
-- Dashboard statistics, reports, exchange/review endpoints, and other later-phase workflows are intentionally out of scope.
+- The completed build used Ubuntu 22.04 WSL with system Drogon 1.9.14, rather than the specification's Drogon 1.9.11 source build. Revalidate with 1.9.11 before release.
+- Dashboard statistics and reports have implementation coverage; their live admin acceptance flows have not yet been captured in the curl walkthrough.
 - Sample user emails/profile details are development fixtures only.
 - Avatar validation must inspect file signatures and handle cleanup errors safely.
 
@@ -70,7 +70,8 @@ The exchange workflow opens `TransactionScope`, delegates the transition to the 
 
 - Session transitions use a single transition table in `backend/src/models/SessionStatus.h`; cancellation cascades through `SessionRepository` inside the exchange request transaction.
 - Phase 3 workflow controllers were added under `backend/src/controllers/`; the pre-existing Phase 2 routes remain in the composition root.
-- The host did not provide CMake, CTest, Drogon headers, or a running configured service. Therefore the full backend build, GoogleTest suite, curl walkthrough, and observed FLOW log capture remain unverified. See `docs/demo/phase3.md`.
+- Ubuntu 22.04 WSL provided CMake 3.22.1, CTest, Drogon 1.9.14, SQLite, and libsodium. The full build, all 23 CTest cases, and Phase 2/3 curl walkthroughs are recorded in `docs/demo/`.
 - Integration coverage still needs to exercise failing notification persistence rollback with a temporary SQLite database and verify session creation authorization against a running service.
 - The architecture diagram remains incomplete from the absent Phase 1 artifact; this phase adds the requested pattern map but does not recreate the original UML and ER diagrams.
-- The CMake configure, full build, GoogleTest run, and live curl demonstration were unavailable in this environment.
+- CMake disables jwt-cpp examples to avoid a duplicate JsonCpp target and provides an imported SQLite target fallback for distro packages that only export legacy variables.
+- Integration coverage exercises notification persistence rollback and session creation authorization; the live walkthrough covers the core matching, exchange, session, notification, and review flows. Admin reports/dashboard and cancellation cascade still need live walkthrough coverage.

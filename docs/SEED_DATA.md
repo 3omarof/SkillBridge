@@ -13,3 +13,5 @@ Edge cases:
 - Ethan Kim provides an additional unmatched profile.
 
 All fixture emails use the reserved `.test` domain. Passwords are never stored in this JSON; the startup seeder hashes the development seed password from `SKILLBRIDGE_SEED_PASSWORD` or its documented development-only fallback.
+
+Noah's offered UI/UX proficiency is Intermediate while Ava's offered C++ proficiency is Advanced. This keeps their mutual score at 100 and makes the weighted score 83, which demonstrates the matching strategies distinctly in the Phase 3 walkthrough.

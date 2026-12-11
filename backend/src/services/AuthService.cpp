@@ -17,11 +17,13 @@ AuthResult AuthService::registerUser(const std::string&n0,const std::string&e0,c
 }
 AuthResult AuthService::login(const std::string&e0,const std::string&p)const{
  auto u=users_.findByEmail(lowercase(trim(e0)));if(!u||!PasswordHasher::verify(u->passwordHash,p))throw UnauthorizedError("Invalid email or password","INVALID_CREDENTIALS");
- if(u->status!="active")throw ForbiddenError("Account is suspended","ACCOUNT_SUSPENDED");return{*u,jwt_.issue(u->id)};
+ if(u->status!="active")throw ForbiddenError("Account is suspended","ACCOUNT_SUSPENDED");
+ return{*u,jwt_.issue(u->id)};
 }
 User AuthService::authenticate(const std::string&t)const{
  std::int64_t id;try{id=jwt_.verify(t);}catch(...){throw UnauthorizedError("Invalid or expired bearer token","INVALID_TOKEN");}
  auto u=users_.findById(id);if(!u)throw UnauthorizedError("User no longer exists","INVALID_TOKEN");
- if(u->status!="active")throw ForbiddenError("Account is suspended","ACCOUNT_SUSPENDED");return *u;
+ if(u->status!="active")throw ForbiddenError("Account is suspended","ACCOUNT_SUSPENDED");
+ return *u;
 }
 }

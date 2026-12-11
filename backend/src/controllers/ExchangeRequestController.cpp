@@ -1,6 +1,7 @@
 #include "ExchangeRequestController.h"
 #include "../utils/ErrorMapper.h"
 #include <drogon/drogon.h>
+using namespace drogon;
 namespace skillbridge {
 namespace { HttpResponsePtr error(const std::exception&e){auto m=ErrorMapper::map(e);if(m.status==500)LOG_ERROR<<e.what();auto r=HttpResponse::newHttpJsonResponse(ErrorMapper::body(e));r->setStatusCode(static_cast<HttpStatusCode>(m.status));return r;} Json::Value json(const ExchangeRequest&x){Json::Value j;j["id"]=Json::Int64(x.id);j["sender_id"]=Json::Int64(x.senderId);j["receiver_id"]=Json::Int64(x.receiverId);j["message"]=x.message;j["status"]=x.statusName();return j;} }
 void ExchangeRequestController::registerRoutes()const{auto a=auth_;auto s=service_;auto ad=admin_;

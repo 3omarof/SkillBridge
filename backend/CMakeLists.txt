@@ -8,6 +8,22 @@ option(SKILLBRIDGE_BUILD_TESTS "Build SkillBridge unit tests" ON)
 
 find_package(Drogon CONFIG REQUIRED)
 find_package(SQLite3 REQUIRED)
+if(NOT TARGET SQLite::SQLite3)
+  add_library(SQLite::SQLite3 UNKNOWN IMPORTED GLOBAL)
+  if(SQLite3_LIBRARY)
+    set(_skillbridge_sqlite_library "${SQLite3_LIBRARY}")
+  else()
+    set(_skillbridge_sqlite_library "${SQLITE3_LIBRARIES}")
+  endif()
+  if(SQLite3_INCLUDE_DIRS)
+    set(_skillbridge_sqlite_include "${SQLite3_INCLUDE_DIRS}")
+  else()
+    set(_skillbridge_sqlite_include "${SQLITE3_INCLUDE_DIRS}")
+  endif()
+  set_target_properties(SQLite::SQLite3 PROPERTIES
+    IMPORTED_LOCATION "${_skillbridge_sqlite_library}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_skillbridge_sqlite_include}")
+endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
@@ -16,6 +32,7 @@ FetchContent_Declare(jwt-cpp
   GIT_REPOSITORY https://github.com/Thalhammer/jwt-cpp.git
   GIT_TAG v0.7.1
   GIT_SHALLOW TRUE)
+set(JWT_BUILD_EXAMPLES OFF CACHE BOOL "Disable jwt-cpp examples in the application build" FORCE)
 FetchContent_MakeAvailable(jwt-cpp)
 
 add_library(skillbridge_core STATIC

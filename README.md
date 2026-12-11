@@ -1,6 +1,6 @@
 # SkillBridge
 
-SkillBridge is a mutual skill exchange platform. The current Phase 2 backend slice uses C++17, Drogon, SQLite, libsodium Argon2id, and jwt-cpp. It currently supports registration, login, current-user lookup, public skill catalog reads, and managing a user's offered and wanted skills.
+SkillBridge is a mutual skill exchange platform. Phases 2 and 3 provide a C++17/Drogon backend with SQLite, libsodium Argon2id, and jwt-cpp, covering authentication, profiles, skill catalogs, matching, exchange requests, sessions, notifications, reviews, and admin reporting.
 
 ## Prerequisites
 
@@ -61,4 +61,8 @@ The server listens on the port in `backend/config.json` (8080 by default), appli
 - `GET /api/admin/users` and `PATCH /api/admin/users/{id}/status`
 - Admin skill/category creation and skill update/delete endpoints
 
-CORS allows only the origin configured in `backend/config.json`; avatar static paths are served under `/uploads/`. Admin dashboard statistics, reports, reviews, exchange workflows, and matching remain for later phases.
+CORS allows only the origin configured in `backend/config.json`; avatar static paths are served under `/uploads/`.
+
+## Phase 2/3 verification
+
+Built with CMake 3.22.1 on Ubuntu 22.04 WSL and system Drogon 1.9.14. `cmake --build backend/build -j2` completed successfully and CTest passed **23/23** tests. The Phase 2-specific test selection passed **5/5**. Live acceptance walkthroughs are in [Phase 2 demo](docs/demo/phase2.md) and [Phase 3 demo](docs/demo/phase3.md). The required Drogon 1.9.11 source build remains a release-time compatibility check.

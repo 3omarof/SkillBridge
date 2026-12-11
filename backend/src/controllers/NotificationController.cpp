@@ -1,6 +1,7 @@
 #include "NotificationController.h"
 #include "../utils/ErrorMapper.h"
 #include <drogon/drogon.h>
+using namespace drogon;
 namespace skillbridge {
 namespace {
 int queryInt(const HttpRequestPtr&r,const std::string&key,int fallback){auto text=r->getParameter(key);if(text.empty())return fallback;try{std::size_t n=0;int value=std::stoi(text,&n);if(n!=text.size())throw std::invalid_argument("bad");return value;}catch(...){throw ValidationException("Invalid "+key);}}

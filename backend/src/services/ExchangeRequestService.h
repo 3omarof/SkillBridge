@@ -14,6 +14,7 @@ class ExchangeRequestService {
   std::vector<ExchangeRequest> list(std::int64_t userId,bool incoming) const;
   std::vector<ExchangeRequest> listAdmin(const std::string&status)const{return requests_->listAdmin(status);}
   ExchangeRequest transition(std::int64_t requestId,std::int64_t actorId,const std::string& action) const;
+  std::vector<std::string> allowedActions(const ExchangeRequest&,std::int64_t actorId)const;
  private: std::shared_ptr<DbSessionProvider> db_; std::shared_ptr<UserRepository> users_; std::shared_ptr<ExchangeRequestRepository> requests_; std::shared_ptr<SessionRepository> sessions_; std::shared_ptr<NotificationManager> notifications_;
 };
 }

@@ -63,6 +63,21 @@ The server listens on the port in `backend/config.json` (8080 by default), appli
 
 CORS allows only the origin configured in `backend/config.json`; avatar static paths are served under `/uploads/`.
 
+## Frontend setup
+
+Use Node.js 22 or newer with npm. From `frontend/`, install the exact lockfile dependencies and copy the environment template:
+
+```sh
+cd frontend
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+`VITE_API_URL` defaults to `http://localhost:8080`. The Vite development server binds to port 5173, matching the backend CORS origin. `npm run build` creates the production bundle in `frontend/dist/`; `npm run lint` checks the JavaScript and JSX. For browser tests, install Chromium once with `npx playwright install chromium`, start the backend against a fresh seeded database, then run `npm run test:e2e`.
+
+See [frontend routes and API calls](docs/FRONTEND.md) for the page-by-page endpoint list.
+
 ## Phase 2/3 verification
 
-Built with CMake 3.22.1 on Ubuntu 22.04 WSL and system Drogon 1.9.14. `cmake --build backend/build -j2` completed successfully and CTest passed **23/23** tests. The Phase 2-specific test selection passed **5/5**. Live acceptance walkthroughs are in [Phase 2 demo](docs/demo/phase2.md) and [Phase 3 demo](docs/demo/phase3.md). The required Drogon 1.9.11 source build remains a release-time compatibility check.
+Built with CMake 3.22.1 on Ubuntu 22.04 WSL and system Drogon 1.9.14. `cmake --build backend/build -j2` completed successfully and CTest passed **25/25** tests. The Phase 2-specific test selection passed **5/5**. Live acceptance walkthroughs are in [Phase 2 demo](docs/demo/phase2.md) and [Phase 3 demo](docs/demo/phase3.md). The required Drogon 1.9.11 source build remains a release-time compatibility check.

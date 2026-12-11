@@ -80,5 +80,9 @@ The exchange workflow opens `TransactionScope`, delegates the transition to the 
 
 - The browser stores the bearer token in `localStorage` to meet the refresh/session persistence requirement. This is convenient but JavaScript executing through an XSS flaw could read the token; use a same-site HttpOnly cookie in a future security hardening pass.
 - The frontend uses one Axios instance and one module per API resource. The shared response interceptor clears local session state on HTTP 401 and on `ACCOUNT_SUSPENDED` 403 responses.
-- The installed public catalog endpoints (`GET /api/skills`, `GET /api/skill-categories`) are already unauthenticated. Existing paginated endpoints currently return arrays without total counts; Phase 4 must add consistent totals before the UI can calculate accurate page counts.
+- The installed public catalog endpoints (`GET /api/skills`, `GET /api/skill-categories`) are already unauthenticated. Paginated user, admin-user, skill, and notification endpoints now return consistent totals for accurate page counts.
 - `frontend/` uses Vite 8, React 19, Tailwind 4's official Vite plugin, React Router 7, and Axios. Exact versions and the npm lockfile are committed.
+- Added `allowedActions` to exchange response entities from the concrete State objects and `allowedStatusTransitions` to session responses from the shared transition table, limited to participants. The State test suites verify the advertised actions and transition metadata.
+- Paginated user, admin-user, skill, and notification endpoints return `{items,page,pageSize,total}`. Count queries retain the same filters as their corresponding page queries; repository-level tests verify public-user and skill totals.
+- No public-catalog backend change was needed: the existing `/api/skills` and `/api/skill-categories` routes were already public.
+- The frontend source tree follows `pages/`, `components/`, `api/`, `context/`, and `hooks/`. Endpoint mapping is recorded in `docs/FRONTEND.md`.

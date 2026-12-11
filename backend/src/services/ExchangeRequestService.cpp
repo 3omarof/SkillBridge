@@ -14,6 +14,7 @@ ExchangeRequest ExchangeRequestService::create(std::int64_t sender,std::int64_t 
  auto request=requests_->create(sender,receiver,message);notifications_->notify({EventType::RequestCreated,sender,receiver,request.id,{{"message",message.empty()?from->fullName+" sent you an exchange request.":message}}});tx.commit();return request;
 }
 std::vector<ExchangeRequest>ExchangeRequestService::list(std::int64_t id,bool incoming)const{return requests_->list(id,incoming);}
+std::vector<std::string>ExchangeRequestService::allowedActions(const ExchangeRequest&r,std::int64_t actor)const{if(actor!=r.senderId&&actor!=r.receiverId)return {};ExchangeContext ctx{r.senderId,r.receiverId,sessions_->hasCompletedSession(r.id)};return r.allowedActions(ctx,actor);}
 ExchangeRequest ExchangeRequestService::transition(std::int64_t id,std::int64_t actor,const std::string&action)const{
  TransactionScope tx(db_);auto r=requests_->find(id);if(actor!=r.senderId&&actor!=r.receiverId)throw NotFoundException("Exchange request not found");
  ExchangeContext ctx{r.senderId,r.receiverId,sessions_->hasCompletedSession(r.id)};std::string event;const bool wasAccepted=r.isAccepted();

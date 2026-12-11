@@ -10,4 +10,5 @@ void ExchangeRequest::accept(const ExchangeContext&c,std::int64_t a){state_=stat
 void ExchangeRequest::reject(const ExchangeContext&c,std::int64_t a){state_=state_->reject(c,a);}
 void ExchangeRequest::cancel(const ExchangeContext&c,std::int64_t a){state_=state_->cancel(c,a);}
 void ExchangeRequest::complete(const ExchangeContext&c,std::int64_t a){state_=state_->complete(c,a);}
+std::vector<std::string>ExchangeRequest::allowedActions(const ExchangeContext&c,std::int64_t a)const{return state_->allowedActions(c,a);}
 }

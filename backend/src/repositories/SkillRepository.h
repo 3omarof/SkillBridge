@@ -9,6 +9,7 @@ class SkillRepository {
  public:
   explicit SkillRepository(std::shared_ptr<DbSessionProvider>db):db_(std::move(db)){}
   std::vector<Skill> list(const std::string&,std::optional<std::int64_t>,int,int)const;
+  std::int64_t count(const std::string&,std::optional<std::int64_t>)const;
   std::vector<SkillCategory> categories()const;
   std::vector<UserSkill> userSkills(std::int64_t,bool)const;
   bool exists(std::int64_t)const;

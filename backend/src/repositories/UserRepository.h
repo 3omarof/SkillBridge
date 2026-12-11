@@ -12,6 +12,8 @@ class UserRepository {
   std::optional<User> findById(std::int64_t id) const;
   std::vector<User> listPublic(const std::string&,std::int64_t,std::int64_t,int,int)const;
   std::vector<User> listAdmin(int,int)const;
+  std::int64_t countPublic(const std::string&,std::int64_t,std::int64_t)const;
+  std::int64_t countAdmin()const;
   User create(const std::string&,const std::string&,const std::string&) const;
   void updateProfile(std::int64_t,const std::string&,const std::string&,const std::string&,const std::string&)const;
   void setStatus(std::int64_t,const std::string&)const;

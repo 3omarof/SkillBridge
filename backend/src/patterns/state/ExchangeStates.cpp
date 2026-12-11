@@ -17,4 +17,9 @@ std::unique_ptr<IExchangeState>AcceptedState::complete(const ExchangeContext&c,s
 #define TERMINAL(Name) std::unique_ptr<IExchangeState>Name::accept(const ExchangeContext&,std::int64_t)const{invalid(name(),"accept");return{};}std::unique_ptr<IExchangeState>Name::reject(const ExchangeContext&,std::int64_t)const{invalid(name(),"reject");return{};}std::unique_ptr<IExchangeState>Name::cancel(const ExchangeContext&,std::int64_t)const{invalid(name(),"cancel");return{};}std::unique_ptr<IExchangeState>Name::complete(const ExchangeContext&,std::int64_t)const{invalid(name(),"complete");return{};}
 TERMINAL(RejectedState) TERMINAL(CancelledState) TERMINAL(CompletedState)
 #undef TERMINAL
+std::vector<std::string>PendingState::allowedActions(const ExchangeContext&c,std::int64_t a)const{if(a==c.receiverId)return {"accept","reject"};if(a==c.senderId)return {"cancel"};return {};}
+std::vector<std::string>AcceptedState::allowedActions(const ExchangeContext&c,std::int64_t a)const{if(a!=c.senderId&&a!=c.receiverId)return {};std::vector<std::string>actions{"cancel"};if(c.hasCompletedSession)actions.push_back("complete");return actions;}
+std::vector<std::string>RejectedState::allowedActions(const ExchangeContext&,std::int64_t)const{return {};}
+std::vector<std::string>CancelledState::allowedActions(const ExchangeContext&,std::int64_t)const{return {};}
+std::vector<std::string>CompletedState::allowedActions(const ExchangeContext&,std::int64_t)const{return {};}
 }

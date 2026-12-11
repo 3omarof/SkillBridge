@@ -9,6 +9,7 @@ class NotificationRepository final:public INotificationRepository {
  void save(Notification&)override;
  std::vector<Notification>listForUser(std::int64_t,int,int)const override;
  std::int64_t unreadCount(std::int64_t)const override;
+ std::int64_t countForUser(std::int64_t)const override;
  bool markRead(std::int64_t,std::int64_t)override;
  std::int64_t markAllRead(std::int64_t)override;
  private:std::shared_ptr<DbSessionProvider>db_;

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 namespace skillbridge {
 class ExchangeRequest {
  public:
@@ -18,6 +19,7 @@ class ExchangeRequest {
  const char*statusName()const noexcept{return state_->name();}
  bool isAccepted()const noexcept{return state_->isAccepted();}
  bool isCompleted()const noexcept{return state_->isCompleted();}
+ std::vector<std::string> allowedActions(const ExchangeContext&,std::int64_t)const;
  void accept(const ExchangeContext&,std::int64_t);
  void reject(const ExchangeContext&,std::int64_t);
  void cancel(const ExchangeContext&,std::int64_t);

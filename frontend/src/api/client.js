@@ -24,7 +24,10 @@ api.interceptors.response.use(
   (error) => {
     const code = error?.response?.data?.error?.code
     if (error?.response?.status === 401) setStoredSession(null)
-    if (error?.response?.status === 403 && code === 'ACCOUNT_SUSPENDED') setStoredSession(null, 'Your account is suspended. Contact support for help.')
+    if (error?.response?.status === 403 && code === 'ACCOUNT_SUSPENDED') {
+      const hadSession = Boolean(localStorage.getItem('skillbridge.token'))
+      setStoredSession(null, hadSession ? 'Your account is suspended. Contact support for help.' : '')
+    }
     return Promise.reject(error)
   },
 )

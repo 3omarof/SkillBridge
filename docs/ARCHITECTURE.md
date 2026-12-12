@@ -88,3 +88,9 @@ The exchange workflow opens `TransactionScope`, delegates the transition to the 
 - The frontend source tree follows `pages/`, `components/`, `api/`, `context/`, and `hooks/`. Endpoint mapping is recorded in `docs/FRONTEND.md`.
 - The modal traps keyboard focus, closes with Escape, and exposes dialog labels; authenticated layouts include a skip link, visible focus rings, and a mobile navigation menu with expanded state. Reduced-motion preferences disable the small CSS transitions and spinner animation.
 - Notification unread counts poll every 30 seconds and refresh on domain actions that emit notification events, plus explicit read actions.
+- Removed duplicate `GET /api/users/me` route handler in `backend/src/main.cpp` so profile responses consistently include `averageRating` and `reviewCount`.
+- Extended `GET /api/users/{id}` in `backend/src/main.cpp` to return `offeredSkills` and `wantedSkills` via `SkillService::userSkills()`, enabling the User Details skills view and providing a fallback for session creation when a pair's match score is zero (`404` from `GET /api/matches/{userId}`).
+- Open questions for Phase 5:
+  - `PUT /api/sessions/{id}` is wired in `frontend/src/api/sessions.js`, though editing an existing `Scheduled` session's time/details does not yet have a dedicated UI modal.
+  - Admin report dismissal uses `ConfirmDialog` directly; adding an optional note field inside the dismiss confirmation could be considered if moderators need custom dismissal notes in the UI.
+  - Playwright E2E coverage exercises the core flow, screenshots, and admin user suspension; dedicated automated UI specs for avatar upload, report resolution, and expired/suspended token redirects can be added in Phase 5.

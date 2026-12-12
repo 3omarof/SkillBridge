@@ -12,6 +12,12 @@ export function AuthProvider({ children }) {
   const [authNotice, setAuthNotice] = useState('')
   const logout = useCallback(() => { setStoredSession(null); setCurrentUser(null); setAuthNotice('') }, [])
   const acceptSession = useCallback((result) => { setStoredSession(result.token); setToken(result.token); setCurrentUser(result.user); setAuthNotice('') }, [])
+  const refreshUser = useCallback(async () => {
+    if (!localStorage.getItem('skillbridge.token')) return null
+    const user = await usersApi.me()
+    setCurrentUser(user)
+    return user
+  }, [])
   const login = useCallback(async (email, password) => { const result = await authApi.login({ email, password }); acceptSession(result); return result.user }, [acceptSession])
   const register = useCallback(async (full_name, email, password) => { const result = await authApi.register({ full_name, email, password }); acceptSession(result); return result.user }, [acceptSession])
 
@@ -27,7 +33,7 @@ export function AuthProvider({ children }) {
     usersApi.me().then((user) => { if (active) setCurrentUser(user) }).catch(() => { if (active) setCurrentUser(null) }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [token])
-  const value = useMemo(() => ({ token, currentUser, role: currentUser?.role || null, loading, authNotice, login, logout, register, clearAuthNotice: () => setAuthNotice('') }), [token, currentUser, loading, authNotice, login, logout, register])
+  const value = useMemo(() => ({ token, currentUser, role: currentUser?.role || null, loading, authNotice, login, logout, register, refreshUser, clearAuthNotice: () => setAuthNotice('') }), [token, currentUser, loading, authNotice, login, logout, register, refreshUser])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

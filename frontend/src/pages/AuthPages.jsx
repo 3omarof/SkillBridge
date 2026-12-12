@@ -21,7 +21,7 @@ export function LoginPage() {
   const change = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }))
   async function submit(event) { event.preventDefault(); setError(''); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setError('Enter a valid email address.'); return } if (form.password.length < 8) { setError('Password must be at least 8 characters.'); return } setBusy(true); clearAuthNotice(); try { await login(form.email, form.password); navigate(location.state?.from || '/dashboard', { replace: true }) } catch (failure) { setError(extractApiError(failure).message) } finally { setBusy(false) } }
   return <AuthShell title="Welcome back" subtitle="Sign in to continue your skill exchange." footer={<>New to SkillBridge? <Link className="font-semibold text-accent" to="/register">Create an account</Link></>}>
-    {authNotice && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{authNotice}</p>}{error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    {(error || authNotice) && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error || authNotice}</p>}
     <form onSubmit={submit} noValidate><AuthField label="Email" type="email" autoComplete="email" value={form.email} onChange={change('email')} /><AuthField label="Password" type="password" autoComplete="current-password" value={form.password} onChange={change('password')} /><button disabled={busy} className="w-full rounded-xl bg-accent px-5 py-3 font-semibold text-white transition hover:brightness-105 disabled:opacity-60">{busy ? 'Signing in…' : 'Sign in'}</button></form>
   </AuthShell>
 }

@@ -121,12 +121,6 @@ int main(){
    try{auto r=auth->login(field(*j,"email"),field(*j,"password"));cb(HttpResponse::newHttpJsonResponse(authJson(r)));}
    catch(const std::exception&e){cb(mapped(e));}
   },{Post});
-  app().registerHandler("/api/users/me",[authFilter,userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
-   try{auto u=authFilter->authenticate(req);cb(HttpResponse::newHttpJsonResponse(userJson(u)));}
-   catch(const std::exception&e){cb(mapped(e));}
-  },{Get});
-
-
 
   app().registerHandler("/api/users/me/avatar",[authFilter,userService,uploadDir,maxUploadBytes](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
    std::string saved;
@@ -143,7 +137,7 @@ int main(){
    }catch(const std::exception&e){if(!saved.empty()){std::error_code ec;std::filesystem::remove(std::filesystem::path(uploadDir)/saved,ec);}cb(mapped(e));}
   },{Post});
   app().registerHandler("/api/users",[userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{int p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);auto q=req->getParameter("search");auto skill=idParam(req,"skillId"),cat=idParam(req,"categoryId");auto rows=userService->browse(q,skill,cat,p,n);Json::Value items(Json::arrayValue);for(const auto&u:rows)items.append(publicUserJson(u));Json::Value out;out["items"]=items;out["page"]=p;out["pageSize"]=n;out["total"]=Json::Int64(userService->countBrowse(q,skill,cat));cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
-  app().registerHandler("/api/users/{1}",[userService,reviewRepository](const HttpRequestPtr&,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto u=userService->get(parseId(id,"userId"));if(!u||u->role!="user"||u->status!="active")throw NotFoundException("User not found");auto out=publicUserJson(*u);addRating(out,*reviewRepository,u->id);cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
+  app().registerHandler("/api/users/{1}",[userService,reviewRepository,skillService](const HttpRequestPtr&,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto u=userService->get(parseId(id,"userId"));if(!u||u->role!="user"||u->status!="active")throw NotFoundException("User not found");auto out=publicUserJson(*u);addRating(out,*reviewRepository,u->id);out["offeredSkills"]=Json::arrayValue;for(const auto&s:skillService->userSkills(u->id,true)){Json::Value x;x["skillId"]=Json::Int64(s.skillId);x["name"]=s.name;x["category"]=s.category;x["proficiency"]=s.level;out["offeredSkills"].append(x);}out["wantedSkills"]=Json::arrayValue;for(const auto&s:skillService->userSkills(u->id,false)){Json::Value x;x["skillId"]=Json::Int64(s.skillId);x["name"]=s.name;x["category"]=s.category;x["desired_level"]=s.level;out["wantedSkills"].append(x);}cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
   app().registerHandler("/api/users/me",[authFilter,userService,reviewRepository](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
    try{auto u=authFilter->authenticate(req);auto out=userJson(u);addRating(out,*reviewRepository,u.id);cb(HttpResponse::newHttpJsonResponse(out));}
    catch(const std::exception&e){cb(mapped(e));}

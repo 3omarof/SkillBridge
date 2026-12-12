@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 
 const baseField = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-slate-800 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent-light disabled:bg-slate-100'
 
@@ -27,6 +27,7 @@ export function ErrorMessage({ error, onRetry }) { return <div role="alert" clas
 
 export function Modal({ open, title, onClose, children, footer }) {
   const dialogRef = useRef(null)
+  const titleId = useId()
   useEffect(() => {
     if (!open) return undefined
     const previous = document.activeElement
@@ -37,7 +38,7 @@ export function Modal({ open, title, onClose, children, footer }) {
       if (event.key === 'Tab' && dialog) {
         const items = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]')]
         if (!items.length) { event.preventDefault(); return }
-        if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1).focus() }
+        if (event.shiftKey && (document.activeElement === items[0] || document.activeElement === dialog)) { event.preventDefault(); items.at(-1).focus() }
         else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus() }
       }
     }
@@ -45,7 +46,7 @@ export function Modal({ open, title, onClose, children, footer }) {
     return () => { document.removeEventListener('keydown', keydown); previous?.focus?.() }
   }, [open, onClose])
   if (!open) return null
-  return <div className="fixed inset-0 z-50 grid place-items-center bg-navy/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}><section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="modal-title" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><h2 id="modal-title" className="text-xl font-bold text-navy">{title}</h2><button aria-label="Close dialog" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={onClose}>×</button></div><div>{children}</div>{footer && <div className="mt-6 flex justify-end gap-3">{footer}</div>}</section></div>
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-navy/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}><section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-center justify-between"><h2 id={titleId} className="text-xl font-bold text-navy">{title}</h2><button aria-label="Close dialog" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={onClose}>×</button></div><div>{children}</div>{footer && <div className="mt-6 flex justify-end gap-3">{footer}</div>}</section></div>
 }
 
 export function ConfirmDialog({ open, title = 'Are you sure?', description, confirmLabel = 'Confirm', onConfirm, onCancel, destructive = true }) { return <Modal open={open} title={title} onClose={onCancel} footer={<><Button variant="secondary" onClick={onCancel}>Cancel</Button><Button variant={destructive ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button></>}><p className="text-sm text-slate-600">{description}</p></Modal> }

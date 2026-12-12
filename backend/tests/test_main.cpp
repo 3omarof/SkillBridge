@@ -6,15 +6,20 @@
 #include <chrono>
 #include <sodium.h>
 using namespace skillbridge;
+namespace { const char* kTestSecret = "0123456789abcdef0123456789abcdef"; }
 TEST(PasswordHasher, Argon2idRoundTripAndUniqueSalts){ASSERT_GE(sodium_init(),0);auto a=PasswordHasher::hash("strong test password"),b=PasswordHasher::hash("strong test password");EXPECT_NE(a,b);EXPECT_TRUE(PasswordHasher::verify(a,"strong test password"));EXPECT_FALSE(PasswordHasher::verify(a,"wrong"));}
-TEST(JwtService, ValidTokenRoundTrip){JwtService s("secret");EXPECT_EQ(s.verify(s.issue(42)),42);}
-TEST(JwtService, RejectsExpiredToken){JwtService s("secret");using namespace std::chrono;auto t=jwt::create().set_subject("42").set_expires_at(system_clock::now()-hours(1)).sign(jwt::algorithm::hs256{"secret"});
+TEST(JwtService, RejectsMissingOrShortSecret){
+ EXPECT_THROW(JwtService(""),std::invalid_argument);
+ EXPECT_THROW(JwtService("short-secret"),std::invalid_argument);
+}
+TEST(JwtService, ValidTokenRoundTrip){JwtService s(kTestSecret);EXPECT_EQ(s.verify(s.issue(42)),42);}
+TEST(JwtService, RejectsExpiredToken){JwtService s(kTestSecret);using namespace std::chrono;auto t=jwt::create().set_subject("42").set_expires_at(system_clock::now()-hours(1)).sign(jwt::algorithm::hs256{kTestSecret});
 EXPECT_THROW(s.verify(t),std::invalid_argument);}
 TEST(JwtService, RejectsTamperingAndWrongSecret){
- JwtService s("secret");auto t=s.issue(42);auto sig=t.rfind('.');t[sig+1]=t[sig+1]=='a'?'b':'a';
+ JwtService s(kTestSecret);auto t=s.issue(42);auto sig=t.rfind('.');t[sig+1]=t[sig+1]=='a'?'b':'a';
 
 EXPECT_THROW(s.verify(t),std::invalid_argument);
- auto wrong=jwt::create().set_subject("42").set_expires_at(std::chrono::system_clock::now()+std::chrono::hours(1)).sign(jwt::algorithm::hs256{"other"});
+ auto wrong=jwt::create().set_subject("42").set_expires_at(std::chrono::system_clock::now()+std::chrono::hours(1)).sign(jwt::algorithm::hs256{"fedcba9876543210fedcba9876543210"});
 
 EXPECT_THROW(s.verify(wrong),std::invalid_argument);
 }

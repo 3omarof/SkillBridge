@@ -34,6 +34,7 @@
 #include <drogon/drogon.h>
 #include <sodium.h>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -64,7 +65,7 @@ void cors(const HttpRequestPtr&req,const HttpResponsePtr&resp,const std::string&
 }
 int main(){
  if(sodium_init()<0){LOG_FATAL<<"libsodium initialization failed";return 1;}
- const char*secret=std::getenv("SKILLBRIDGE_JWT_SECRET");if(!secret||!*secret){LOG_FATAL<<"SKILLBRIDGE_JWT_SECRET is required";return 1;}
+ const char*secret=std::getenv("SKILLBRIDGE_JWT_SECRET");if(!secret||std::strlen(secret)<32){LOG_FATAL<<"SKILLBRIDGE_JWT_SECRET must be set and at least 32 characters";return 1;}
  try{
   const auto cfg=config();if(cfg.get("database_pool_size",1).asUInt()!=1)throw std::runtime_error("SQLite connection pool size must remain 1");const auto origin=cfg.get("cors_origin","http://localhost:5173").asString();
   const auto dbPath=cfg.get("database_path","backend/data/skillbridge.db").asString();std::filesystem::create_directories(std::filesystem::path(dbPath).parent_path());
@@ -106,11 +107,31 @@ int main(){
   auto matchingService=std::make_shared<MatchingService>(users,std::make_shared<SkillRepository>(db),strategyRegistry->get(defaultStrategy));
   MatchingController(authFilter,matchingService,strategyRegistry,defaultStrategy).registerRoutes();
 
-  app().registerPreRoutingAdvice([origin](const HttpRequestPtr&req,AdviceCallback&&stop,AdviceChainCallback&&pass){
-   if(req->method()!=Options||req->path().rfind("/api/",0)!=0){pass();return;}
-   auto r=HttpResponse::newHttpResponse();r->setStatusCode(k204NoContent);cors(req,r,origin);stop(r);
+  app().setCustomErrorHandler([origin](HttpStatusCode code,const HttpRequestPtr&req){
+   std::string errCode="HTTP_ERROR";std::string message="Request failed";
+   if(code==k404NotFound){errCode="NOT_FOUND";message="Route not found";}
+   else if(code==k405MethodNotAllowed){errCode="METHOD_NOT_ALLOWED";message="Method not allowed";}
+   else if(code==k413RequestEntityTooLarge){errCode="PAYLOAD_TOO_LARGE";message="Request payload is too large";}
+   auto r=fail(static_cast<int>(code),errCode,message);
+   cors(req,r,origin);
+   return r;
   });
-  app().registerPostHandlingAdvice([origin](const HttpRequestPtr&req,const HttpResponsePtr&resp){cors(req,resp,origin);});
+  app().registerPreRoutingAdvice([origin](const HttpRequestPtr&req,AdviceCallback&&stop,AdviceChainCallback&&pass){
+   const auto&path=req->path();
+   if(path.rfind("/api/",0)==0){
+    if(req->method()==Options){auto r=HttpResponse::newHttpResponse();r->setStatusCode(k204NoContent);cors(req,r,origin);stop(r);return;}
+    pass();return;
+   }
+   if(path.rfind("/uploads/",0)==0){
+    if((req->method()==Get||req->method()==Head)&&path.find("..")==std::string::npos&&path.find('\\')==std::string::npos&&path.find('/',9)==std::string::npos){pass();return;}
+    auto r=fail(404,"NOT_FOUND","File not found");cors(req,r,origin);stop(r);return;
+   }
+   auto r=fail(404,"NOT_FOUND","Route not found");cors(req,r,origin);stop(r);
+  });
+  app().registerPostHandlingAdvice([origin](const HttpRequestPtr&req,const HttpResponsePtr&resp){
+   cors(req,resp,origin);
+   if(req->path().rfind("/uploads/",0)==0){resp->addHeader("X-Content-Type-Options","nosniff");resp->addHeader("Content-Security-Policy","default-src 'none'");}
+  });
   app().registerHandler("/api/auth/register",[auth,authFilter](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
    auto j=req->getJsonObject();if(!j){cb(fail(400,"VALIDATION_ERROR","JSON body required"));return;}
    try{auto r=auth->registerUser(field(*j,"full_name"),field(*j,"email"),field(*j,"password"));cb(HttpResponse::newHttpJsonResponse(authJson(r)));}
@@ -136,15 +157,15 @@ int main(){
     Json::Value out;out["profile_picture_path"]=newPath;cb(HttpResponse::newHttpJsonResponse(out));
    }catch(const std::exception&e){if(!saved.empty()){std::error_code ec;std::filesystem::remove(std::filesystem::path(uploadDir)/saved,ec);}cb(mapped(e));}
   },{Post});
-  app().registerHandler("/api/users",[userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{int p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);auto q=req->getParameter("search");auto skill=idParam(req,"skillId"),cat=idParam(req,"categoryId");auto rows=userService->browse(q,skill,cat,p,n);Json::Value items(Json::arrayValue);for(const auto&u:rows)items.append(publicUserJson(u));Json::Value out;out["items"]=items;out["page"]=p;out["pageSize"]=n;out["total"]=Json::Int64(userService->countBrowse(q,skill,cat));cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
-  app().registerHandler("/api/users/{1}",[userService,reviewRepository,skillService](const HttpRequestPtr&,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto u=userService->get(parseId(id,"userId"));if(!u||u->role!="user"||u->status!="active")throw NotFoundException("User not found");auto out=publicUserJson(*u);addRating(out,*reviewRepository,u->id);out["offeredSkills"]=Json::arrayValue;for(const auto&s:skillService->userSkills(u->id,true)){Json::Value x;x["skillId"]=Json::Int64(s.skillId);x["name"]=s.name;x["category"]=s.category;x["proficiency"]=s.level;out["offeredSkills"].append(x);}out["wantedSkills"]=Json::arrayValue;for(const auto&s:skillService->userSkills(u->id,false)){Json::Value x;x["skillId"]=Json::Int64(s.skillId);x["name"]=s.name;x["category"]=s.category;x["desired_level"]=s.level;out["wantedSkills"].append(x);}cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
+  app().registerHandler("/api/users",[authFilter,userService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{authFilter->authenticate(req);int p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);auto q=req->getParameter("search");auto skill=idParam(req,"skillId"),cat=idParam(req,"categoryId");auto rows=userService->browse(q,skill,cat,p,n);Json::Value items(Json::arrayValue);for(const auto&u:rows)items.append(publicUserJson(u));Json::Value out;out["items"]=items;out["page"]=p;out["pageSize"]=n;out["total"]=Json::Int64(userService->countBrowse(q,skill,cat));cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
+  app().registerHandler("/api/users/{1}",[authFilter,userService,reviewRepository,skillService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{authFilter->authenticate(req);auto u=userService->get(parseId(id,"userId"));if(!u||u->role!="user"||u->status!="active")throw NotFoundException("User not found");auto out=publicUserJson(*u);addRating(out,*reviewRepository,u->id);out["offeredSkills"]=Json::arrayValue;for(const auto&s:skillService->userSkills(u->id,true)){Json::Value x;x["skillId"]=Json::Int64(s.skillId);x["name"]=s.name;x["category"]=s.category;x["proficiency"]=s.level;out["offeredSkills"].append(x);}out["wantedSkills"]=Json::arrayValue;for(const auto&s:skillService->userSkills(u->id,false)){Json::Value x;x["skillId"]=Json::Int64(s.skillId);x["name"]=s.name;x["category"]=s.category;x["desired_level"]=s.level;out["wantedSkills"].append(x);}cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
   app().registerHandler("/api/users/me",[authFilter,userService,reviewRepository](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
    try{auto u=authFilter->authenticate(req);auto out=userJson(u);addRating(out,*reviewRepository,u.id);cb(HttpResponse::newHttpJsonResponse(out));}
    catch(const std::exception&e){cb(mapped(e));}
   },{Get});
   app().registerHandler("/api/users/me",[authFilter,userService,reviewRepository](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{auto u=authFilter->authenticate(req);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");auto updated=userService->update(u.id,field(*j,"full_name"),field(*j,"bio"),field(*j,"location"),field(*j,"experience_level"));auto out=userJson(updated);addRating(out,*reviewRepository,updated.id);cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Put});
   app().registerHandler("/api/admin/users",[authFilter,adminFilter,adminService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{auto actor=authFilter->authenticate(req);adminFilter->authorize(actor);int p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);Json::Value items(Json::arrayValue);for(const auto&u:adminService->users(p,n))items.append(adminUserJson(u));Json::Value out;out["items"]=items;out["page"]=p;out["pageSize"]=n;out["total"]=Json::Int64(adminService->countUsers());cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Get});
-  app().registerHandler("/api/admin/users/{1}/status",[authFilter,adminFilter,adminService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto actor=authFilter->authenticate(req);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");adminService->setUserStatus(actor,parseId(id,"userId"),field(*j,"status"));Json::Value out;out["status"]="updated";cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Patch});
+  app().registerHandler("/api/admin/users/{1}/status",[authFilter,adminFilter,adminService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto actor=authFilter->authenticate(req);adminFilter->authorize(actor);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");adminService->setUserStatus(actor,parseId(id,"userId"),field(*j,"status"));Json::Value out;out["status"]="updated";cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}},{Patch});
   app().registerHandler("/api/skills",[skillService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){
    try{auto p=integerParam(req,"page",1),n=integerParam(req,"pageSize",20);if(p<1||n<1||n>100)throw ValidationException("page must be positive and pageSize must be 1..100");std::optional<std::int64_t>cat;auto c=req->getParameter("categoryId");if(!c.empty())cat=parseId(c,"categoryId");auto q=req->getParameter("search");auto rows=skillService->list(q,cat,p,n);Json::Value items(Json::arrayValue);for(const auto&s:rows){Json::Value x;x["id"]=Json::Int64(s.id);x["name"]=s.name;x["category"]=s.category;items.append(x);}Json::Value out;out["items"]=items;out["page"]=p;out["pageSize"]=n;out["total"]=Json::Int64(skillService->count(q,cat));cb(HttpResponse::newHttpJsonResponse(out));}catch(const std::exception&e){cb(mapped(e));}
   },{Get});
@@ -161,7 +182,7 @@ int main(){
   app().registerHandler("/api/admin/skills/{1}",[authFilter,adminFilter,skillService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb,const std::string&id){try{auto actor=authFilter->authenticate(req);adminFilter->authorize(actor);skillService->deleteSkill(parseId(id,"skillId"));cb(HttpResponse::newHttpResponse());}catch(const std::exception&e){cb(mapped(e));}},{Delete});
   app().registerHandler("/api/admin/skill-categories",[authFilter,adminFilter,skillService](const HttpRequestPtr&req,std::function<void(const HttpResponsePtr&)>&&cb){try{auto actor=authFilter->authenticate(req);adminFilter->authorize(actor);auto j=req->getJsonObject();if(!j)throw ValidationException("JSON body required");skillService->createCategory(field(*j,"name"));auto r=HttpResponse::newHttpResponse();r->setStatusCode(k201Created);cb(r);}catch(const std::exception&e){cb(mapped(e));}},{Post});
   std::filesystem::create_directories(cfg.get("upload_dir","backend/uploads").asString());
-  app().setDocumentRoot("backend").setUploadPath(uploadDir).setClientMaxBodySize(static_cast<size_t>(maxUploadBytes));
+  app().setDocumentRoot("backend").setUploadPath(uploadDir).setClientMaxBodySize(static_cast<size_t>(maxUploadBytes+65536));
   app().addListener("0.0.0.0",static_cast<uint16_t>(cfg.get("port",8080).asUInt())).setThreadNum(1).run();
  }catch(const std::exception&e){LOG_FATAL<<e.what();return 1;}
 }

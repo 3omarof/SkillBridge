@@ -1,83 +1,36 @@
 # SkillBridge
 
-SkillBridge is a mutual skill exchange platform. Phases 2 and 3 provide a C++17/Drogon backend with SQLite, libsodium Argon2id, and jwt-cpp, covering authentication, profiles, skill catalogs, matching, exchange requests, sessions, notifications, reviews, and admin reporting.
+## About the Project
 
-## Prerequisites
+SkillBridge is a skill-sharing platform that helps people learn from each other without relying only on traditional classes or paid courses. The main idea is simple: every person has something they can teach and something new they would like to learn. SkillBridge helps bring people with complementary skills together so they can exchange knowledge and grow together.
 
-Target build environment is Ubuntu 22.04+ or WSL2 on Windows. Install SQLite development headers before building Drogon so SQLite support is enabled.
+For example, someone who can teach C++ and wants to learn illustration can connect with another person who can teach illustration and wants to learn C++. Each participant can share their experience in one area while learning a different skill from their partner.
 
-```sh
-sudo apt update
-sudo apt install -y build-essential cmake git pkg-config libsqlite3-dev libsodium-dev libjsoncpp-dev uuid-dev zlib1g-dev libssl-dev libbrotli-dev libhiredis-dev
-git clone --depth 1 --branch v1.9.11 https://github.com/drogonframework/drogon.git /tmp/drogon
-cmake -S /tmp/drogon -B /tmp/drogon/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-cmake --build /tmp/drogon/build -j2
-sudo cmake --install /tmp/drogon/build
-sudo ldconfig
-```
+## How SkillBridge Works
 
-CMake fetches jwt-cpp v0.7.1 and GoogleTest v1.15.2.
+Users create an account and build a profile describing their interests and skills. They can add skills they are able to teach, as well as skills they want to learn. This information helps the platform understand what each person can offer and what kind of learning partner they are looking for.
 
-## Build
+SkillBridge uses the information in user profiles to help people discover potential partners whose teaching and learning goals are compatible. Users can explore profiles and review the skills listed by other members to decide whether an exchange could be useful for them.
 
-```sh
-cmake -S backend -B backend/build
-cmake --build backend/build -j2
-ctest --test-dir backend/build --output-on-failure
-```
+When two people find a suitable opportunity, they can start an exchange request. The request gives both participants a way to express interest and follow the exchange process. After a request is accepted, they can arrange a learning session and work together on the skills they agreed to exchange.
 
-## Environment
+## What Users Can Do
 
-Copy `backend/.env.example` and export values in your shell; the server does not load dotenv files.
+- Create an account and maintain a personal profile.
+- List skills they can teach to other members.
+- List skills they want to learn.
+- Discover and review other users whose skills may match their goals.
+- Send and manage skill-exchange requests.
+- Arrange and follow learning sessions with an exchange partner.
+- Receive notifications about important exchange activity.
+- Share feedback through reviews after an exchange.
 
-- `SKILLBRIDGE_JWT_SECRET`: required; the server exits if missing. Use a strong random secret.
-- `SKILLBRIDGE_ADMIN_EMAIL` and `SKILLBRIDGE_ADMIN_PASSWORD`: optional; create the initial admin if no admin exists.
-- `SKILLBRIDGE_SEED_PASSWORD`: optional local fixture password. When unset, development fixtures use `SkillBridge-Local-Seed-2026!`. This fallback is development-only; set an explicit value outside local demos.
+## Why SkillBridge Is Useful
 
-## Run and reset
+Finding the right person to learn from can be difficult. A general learning platform may offer lessons, but it may not help learners connect directly with people who are also interested in sharing their own knowledge. SkillBridge focuses on this two-way relationship: members can be learners and teachers at the same time.
 
-Run from the repository root so the config, schema, and seed paths resolve:
+By matching what people want to learn with what others can teach, the platform encourages practical, person-to-person learning. Participants can discuss their goals, arrange sessions that suit them, and learn through direct interaction. The exchange model also gives users a chance to contribute their own knowledge instead of only receiving instruction.
 
-```sh
-export SKILLBRIDGE_JWT_SECRET="$(openssl rand -hex 32)"
-export SKILLBRIDGE_ADMIN_EMAIL="admin@example.test"
-export SKILLBRIDGE_ADMIN_PASSWORD="change-this-admin-password"
-./backend/build/skillbridge_server
-```
+## Project Goal
 
-The server listens on the port in `backend/config.json` (8080 by default), applies the versioned schema migration, and seeds the catalog. Sample accounts are created only when the users table is initially empty and `seed_sample_data` is true. To reset the local database, stop the server and run `rm -f backend/data/skillbridge.db`, then start it again.
-
-## Available API slice
-
-- `POST /api/auth/register` with `full_name,email,password`
-- `POST /api/auth/login` with `email,password`
-- `GET /api/users/me` and `PUT /api/users/me` with a bearer token
-- `POST /api/users/me/avatar` for signature-checked JPG, PNG, or WebP
-- `GET /api/users?search=&skillId=&categoryId=&page=&pageSize=` and `GET /api/users/{id}`
-- `GET /api/skills?search=&categoryId=&page=&pageSize=` and `GET /api/skill-categories`
-- `GET /api/users/me/skills`
-- `POST /api/users/me/offered-skills` and `POST /api/users/me/wanted-skills`
-- `DELETE /api/users/me/offered-skills/{skillId}` and `DELETE /api/users/me/wanted-skills/{skillId}`
-- `GET /api/admin/users` and `PATCH /api/admin/users/{id}/status`
-- Admin skill/category creation and skill update/delete endpoints
-
-CORS allows only the origin configured in `backend/config.json`; avatar static paths are served under `/uploads/`.
-
-## Frontend setup
-
-Use Node.js 22 or newer with npm. From `frontend/`, install the exact lockfile dependencies and copy the environment template:
-
-```sh
-cd frontend
-npm ci
-cp .env.example .env
-npm run dev
-```
-
-`VITE_API_URL` defaults to `http://localhost:8080`. The Vite development server binds to port 5173, matching the backend CORS origin. `npm run build` creates the production bundle in `frontend/dist/`; `npm run lint` checks the JavaScript and JSX. For browser tests, install Chromium once with `npx playwright install chromium`, start the backend against a fresh seeded database, then run `npm run test:e2e`.
-
-See [frontend routes and API calls](docs/FRONTEND.md) for the page-by-page endpoint list.
-
-## Phase 2/3 verification
-
-Built with CMake 3.22.1 on Ubuntu 22.04 WSL and system Drogon 1.9.14. `cmake --build backend/build -j2` completed successfully and CTest passed **25/25** tests. The Phase 2-specific test selection passed **5/5**. Live acceptance walkthroughs are in [Phase 2 demo](docs/demo/phase2.md) and [Phase 3 demo](docs/demo/phase3.md). The required Drogon 1.9.11 source build remains a release-time compatibility check.
+The goal of SkillBridge is to make knowledge sharing more accessible and collaborative. It provides a place where people can present their abilities, find compatible learning partners, coordinate exchanges, and continue developing skills together. The platform supports a community built around mutual learning, cooperation, and the exchange of practical knowledge.
